@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>격자별 해양 탄소 수지</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 차분한 해양과학 교육용 도구
+   IDEA: 해양 관측 정점 카드 — 지도에서 정점을 고르면 수지 모식도가 펼쳐짐
+   PICTURE: 격자 지도 + 수층 단면 탄소 흐름 모식도
+   COLOUR and TYPE: 심해 남색, 흰 바탕, 산호색 강조 / Noto Sans KR
+   LAYOUT: 상단 지도와 요약, 아래 전폭 모식도, 600px 이하 세로 쌓기 */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0d1620);--ink:light-dark(#14212b,#e6edf2);--ink2:light-dark(#5a6873,#9fb0bc);--mute:light-dark(#7d8a94,#7f909c);
+--line:light-dark(#d9e2e8,#24333f);--panel:light-dark(#eef4f8,#15222d);--sea:#1f6fb2;--acc:#d85a30;--land:light-dark(#c9c6bc,#3a3f42);
+--gF:light-dark(#eaf3de,#27500a);--gS:light-dark(#3b6d11,#c0dd97);--gT:light-dark(#27500a,#eaf3de);
+--cF:light-dark(#faece7,#712b13);--cS:light-dark(#993c1d,#f5c4b3);--cT:light-dark(#712b13,#faece7);
+--xF:light-dark(#f1efe8,#444441);--xS:light-dark(#5f5e5a,#d3d1c7);--xT:light-dark(#444441,#f1efe8);
+--pF:light-dark(#eeedfe,#3c3489);--pS:light-dark(#534ab7,#cecbf6);--pT:light-dark(#3c3489,#eeedfe);
+--bF:light-dark(#e6f1fb,#0c447c);--bS:light-dark(#185fa5,#b5d4f4);--bT:light-dark(#0c447c,#e6f1fb);
+--aF:light-dark(#faeeda,#633806);--aS:light-dark(#854f0b,#fac775);--aT:light-dark(#633806,#faeeda)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+header{background:#0f3a5f;color:#fff;padding:clamp(24px,4vw,44px) max(5vw,16px)}
+header h1{margin:0;font-size:clamp(26px,4vw,38px);line-height:1.15;font-weight:700;text-wrap:balance}
+header p{margin:8px 0 0;max-width:68ch;color:#c9dcec;font-size:15px}
+main{max-width:1180px;margin:0 auto;padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.top{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;align-items:start}
+.cap{font-size:13px;color:var(--mute);margin-top:6px}
+#map{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px}
+.cell{cursor:pointer}.cell:hover{stroke:var(--ink);stroke-width:1}
+h2{font-size:22px;margin:0;font-weight:700}
+#sub{color:var(--ink2);font-size:14px;margin:2px 0 14px}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.mc{background:var(--panel);border-radius:8px;padding:10px 12px}
+.mc .l{font-size:13px;color:var(--ink2)}.mc .v{font-size:22px;font-weight:700;white-space:nowrap}.mc .u{font-size:12px;color:var(--mute);font-weight:400}
+.note{font-size:13px;color:var(--mute);margin-top:14px;line-height:1.55}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:13px;color:var(--ink2);margin:28px 0 8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;border:1px solid}
+.figwrap{border:1px solid var(--line);border-radius:10px;padding:8px}
+#sch{display:block;width:100%;height:auto}
+#sch text{font-family:inherit;fill:var(--ink)}#sch .ts{font-size:12px;fill:var(--ink2)}#sch .th{font-size:14px;font-weight:500}
+.arr{stroke:var(--ink2);fill:none}
+.g rect{fill:var(--gF);stroke:var(--gS)}.g .th{fill:var(--gT)!important}.g .ts{fill:var(--gS)!important}
+.c rect{fill:var(--cF);stroke:var(--cS)}.c .th{fill:var(--cT)!important}.c .ts{fill:var(--cS)!important}
+.x rect{fill:var(--xF);stroke:var(--xS)}.x .th{fill:var(--xT)!important}.x .ts{fill:var(--xS)!important}
+.p rect{fill:var(--pF);stroke:var(--pS)}.p .th{fill:var(--pT)!important}.p .ts{fill:var(--pS)!important}
+.b rect{fill:var(--bF);stroke:var(--bS)}.b .th{fill:var(--bT)!important}.b .ts{fill:var(--bS)!important}
+.a rect{fill:var(--aF);stroke:var(--aS)}.a .th{fill:var(--aT)!important}.a .ts{fill:var(--aS)!important}
+footer{max-width:1180px;margin:0 auto;padding:0 max(4vw,16px) 40px;font-size:13px;color:var(--mute)}
+@media(max-width:760px){.top{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>한반도 주변 해역 격자별 탄소 수지</h1>
+  <p>지도에서 격자를 고르면 대기·저층·측면 경계와 수층 생물기능군 사이의 탄소 저장량과 출입량을 모식도로 보여 줍니다.</p>
+</header>
+<main>
+  <section class="top">
+    <div>
+      <svg id="map" viewBox="0 0 360 260" role="img" aria-label="격자 선택 지도"></svg>
+      <div class="cap">117–135°E, 30–43°N · 0.5° 격자 · 개략 해안선 · 색이 짙을수록 깊음 · 격자를 클릭하세요</div>
+    </div>
+    <div>
+      <h2 id="hdr"></h2>
+      <div id="sub"></div>
+      <div class="cards" id="cards"></div>
+      <p class="note">값은 해역별 특성을 반영해 만든 예시값이며 실제 모델·관측 결과가 아닙니다. 측면 수송은 정상상태 수지(대기 흡수 + 측면 순유입 = 매몰)가 맞도록 정했습니다.</p>
+    </div>
+  </section>
+  <div class="legend">
+    <span><i style="background:var(--gF);border-color:var(--gS)"></i>식물플랑크톤</span>
+    <span><i style="background:var(--cF);border-color:var(--cS)"></i>동물플랑크톤</span>
+    <span><i style="background:var(--pF);border-color:var(--pS)"></i>박테리아</span>
+    <span><i style="background:var(--xF);border-color:var(--xS)"></i>유기탄소 풀</span>
+    <span><i style="background:var(--bF);border-color:var(--bS)"></i>용존무기탄소</span>
+    <span><i style="background:var(--aF);border-color:var(--aS)"></i>퇴적층</span>
+  </div>
+  <div class="figwrap"><svg id="sch" viewBox="0 0 680 505" role="img" aria-label="선택 격자의 탄소 수지 모식도"></svg></div>
+</main>
+<footer>저장량 gC m⁻² · 플럭스 gC m⁻² yr⁻¹ · 화살표 굵기는 플럭스 크기에 비례 · 생물량은 상층 적분값</footer>
+<script>
+{
+const NX=36,NY=26,L0=117,T0=43;
+const h=(i,j,k)=>{const x=Math.sin(i*127.1+j*311.7+k*74.7)*43758.5453;return x-Math.floor(x);};
+function isLand(lo,la){
+  if(la>=42.5&&lo<132)return true;
+  if(la<31&&lo<121.8)return true;
+  if(la>=31&&la<35&&lo<(la<32?121.6:120.6))return true;
+  if(la>=35&&la<37.8&&lo<(la>=36.3?122.5:120.2))return true;
+  if(la>=37.8&&la<40.8&&lo<118.3)return true;
+  if(la>=38.9&&la<40.5&&lo>=121.2&&lo<124.2)return true;
+  if(la>=40.5&&lo<125){if(la<41&&lo>=120.3&&lo<122)return false;return true;}
+  const B=[[34.3,35,126.3,128.8],[35,36,126.4,129.4],[36,37,126.4,129.45],[37,38,126.6,129.1],[38,39,125.0,128.4],[39,40,124.6,127.6],[40,41,124.3,129.2],[41,42.5,124,130.5]];
+  for(const b of B)if(la>=b[0]&&la<b[1]&&lo>=b[2]&&lo<b[3])return true;
+  if(la>=33.2&&la<33.6&&lo>=126.1&&lo<127)return true;
+  if(la>=31&&la<34&&lo>=129.7&&lo<132)return true;
+  if(la>=33.9&&la<35.6&&lo>=130.9)return true;
+  if(la>=35.4&&la<36.2&&lo>=133.2)return true;
+  if(la>=32.7&&la<34.4&&lo>=132.4&&lo<134.8)return true;
+  return false;
+}
+function region(lo,la){
+  if((la>=35.5&&lo>=128.5)||(la>=38&&lo>=127.5))return '동해';
+  if(lo<126.5&&la>=34)return '서해(황해·발해)';
+  if(la>=33.5&&lo>=126&&lo<131)return '남해·대한해협';
+  if(lo>=131&&la<34)return '쿠로시오 해역';
+  return '동중국해';
+}
+const coastE=la=>la<38?129.4:la<39?128.4:la<40?127.6:la<41?129.2:130.5;
+function depthOf(lo,la,r,n){
+  if(r.startsWith('서해'))return (lo<122&&la>37)?18+8*n:Math.max(20,85-20*Math.abs(lo-124.3))+10*n;
+  if(r.startsWith('남해'))return lo>128.5?115+40*n:65+40*n;
+  if(r==='동중국해')return (lo>127&&la<31.5)?400+600*n:Math.min(140,50+15*(lo-121))+15*n;
+  if(r==='동해')return Math.min(3400,150+1400*Math.max(0.1,lo-coastE(la)))+200*n;
+  return 900+2500*n;
+}
+const P={'서해(황해·발해)':{npp:[190,70],sea:[3,10],fd:0.6,ex:0.28,lat:[0.2,0.3,0.5,-0.2]},
+'남해·대한해협':{npp:[180,50],sea:[18,8],fd:0.55,ex:0.24,lat:[0.6,-0.6,0.8,-0.3]},
+'동중국해':{npp:[170,90],sea:[16,12],fd:0.55,ex:0.22,lat:[0.5,-0.4,0.7,-0.6]},
+'동해':{npp:[150,55],sea:[32,14],fd:0.5,ex:0.2,lat:[0.4,-0.3,0.9,-0.8]},
+'쿠로시오 해역':{npp:[100,30],sea:[12,8],fd:0.3,ex:0.12,lat:[0.8,-0.7,0.9,-0.9]}};
+function calc(i,j){
+  const lo=L0+0.25+0.5*i,la=T0-0.25-0.5*j,r=region(lo,la),p=P[r];
+  const n=k=>h(i,j,k);
+  const d=depthOf(lo,la,r,n(1));
+  let npp=p.npp[0]+p.npp[1]*(n(2)-0.3);
+  if(r==='동중국해'&&lo<124&&la>30.5)npp+=60;
+  const sea=r.startsWith('서해')?p.sea[0]+p.sea[1]*(n(3)-0.5)*2:p.sea[0]+p.sea[1]*(n(3)-0.5);
+  const fd=p.fd+0.1*(n(4)-0.5),nd=npp*fd,np=npp-nd;
+  const gD=0.4*nd,gP=0.7*np,mm=0.3*gP,mr=0.4*gP,md=0.3*gP;
+  const mp=0.35*(gD+mm),pd=0.25*mp+0.15*nd,dob=md+pd+0.1*npp,br=0.7*dob;
+  const ex=npp*p.ex*(0.85+0.3*n(5));
+  const dep=d<=100?ex*0.9:ex*Math.pow(d/100,-0.86);
+  const ret=dep*(d<=200?0.85:0.92),bur=dep-ret;
+  const net=bur-sea,sc=d<=200?35:70,b=p.lat;
+  const W=sc*(b[0]*0.6+0.8*(n(7)-0.5)),E=sc*(b[1]*0.6+0.8*(n(8)-0.5)),S=sc*(b[2]*0.6+0.8*(n(9)-0.5)),N=net-W-E-S;
+  const ue=Math.min(d,100);
+  return {lo,la,r,d,npp,nd,np,sea,gD,gP,mm,mr,md,mp,pd,dob,br,dep,ret,bur,W,E,S,N,net,
+    pco2:420-sea*1.1,dia:nd/45*Math.pow(ue/100,0.3),pico:np/60,micro:np/60*0.6,meso:nd/90+np/300,bact:0.4+npp/400,
+    doc:d<=200?d*0.8:d*0.55+30,poc:npp/30+d*0.003,dic:d*(r.startsWith('서해')?24.0:24.5),sed:(d<=200?1000:500)+800*n(6)};
+}
+const f0=v=>Math.round(v).toLocaleString('ko-KR');
+const f1=v=>Math.abs(v)<10?(Math.round(v*10)/10).toFixed(1):f0(v);
+const map=document.getElementById('map');
+let ms='';
+for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){
+  const lo=L0+0.25+0.5*i,la=T0-0.25-0.5*j;
+  if(isLand(lo,la)){ms+=`<rect x="${i*10}" y="${j*10}" width="10" height="10" fill="var(--land)"/>`;continue;}
+  const d=depthOf(lo,la,region(lo,la),h(i,j,1));
+  const op=(0.18+0.65*Math.min(1,Math.log10(d/15)/2.4)).toFixed(2);
+  ms+=`<rect class="cell" data-i="${i}" data-j="${j}" x="${i*10}" y="${j*10}" width="10" height="10" fill="var(--sea)" fill-opacity="${op}" stroke="var(--bg)" stroke-width="0.4"/>`;
+}
+ms+=`<rect id="selbox" width="10" height="10" fill="none" stroke="var(--acc)" stroke-width="2" style="pointer-events:none"/>`;
+map.innerHTML=ms;
+map.addEventListener('click',e=>{const t=e.target;if(t.classList.contains('cell'))pick(+t.dataset.i,+t.dataset.j);});
+
+const bx=(x,y,w,hh,c,t,s)=>`<g class="${c}"><rect x="${x}" y="${y}" width="${w}" height="${hh}" rx="6" stroke-width="0.8"/><text class="th" x="${x+w/2}" y="${y+15}" text-anchor="middle" dominant-baseline="central">${t}</text><text class="ts" x="${x+w/2}" y="${y+33}" text-anchor="middle" dominant-baseline="central">${s}</text></g>`;
+let MX=1;
+const sw=v=>(0.8+2.8*Math.min(1,Math.abs(v)/MX)).toFixed(2);
+function ar(x1,y1,x2,y2,v){if(v<0){[x1,x2]=[x2,x1];[y1,y2]=[y2,y1];}return `<line class="arr" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke-width="${sw(v)}" marker-end="url(#arw)"/>`;}
+const tx=(x,y,s,a)=>`<text class="ts" x="${x}" y="${y}" text-anchor="${a||'start'}" dominant-baseline="central">${s}</text>`;
+function side(name,v,xo,xi,y,cx){
+  const a=v>=0?[xo,xi]:[xi,xo];
+  return `<line class="arr" x1="${a[0]}" y1="${y}" x2="${a[1]}" y2="${y}" stroke-width="${sw(v)}" marker-end="url(#arw)"/>`+tx(cx,y-15,name,'middle')+tx(cx,y+17,(v>=0?'유입 ':'유출 ')+f1(Math.abs(v)),'middle');
+}
+function render(c){
+  MX=c.npp;
+  let s=`<defs><marker id="arw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="var(--ink2)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>`;
+  s+=`<g class="x"><rect x="130" y="16" width="420" height="40" rx="6" stroke-width="0.8"/><text class="th" x="340" y="36" text-anchor="middle" dominant-baseline="central">대기 CO₂ · pCO₂ 대기 420 / 해양 ${f0(c.pco2)} µatm</text></g>`;
+  s+=`<rect x="130" y="84" width="420" height="308" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="4 3"/>`;
+  s+=`<line x1="130" y1="84" x2="550" y2="84" stroke="var(--sea)" stroke-width="2"/>`;
+  s+=bx(145,124,100,48,'g','대형 식물',f1(c.dia))+bx(305,124,100,48,'g','소형 식물',f1(c.pico));
+  s+=bx(145,214,100,48,'c','중형 동물',f1(c.meso))+bx(305,214,100,48,'c','미소 동물',f1(c.micro));
+  s+=bx(145,304,100,48,'x','POC',f1(c.poc))+bx(305,304,100,48,'x','DOC',f0(c.doc))+bx(465,304,75,48,'p','박테리아',f1(c.bact));
+  s+=`<g class="b"><rect x="465" y="124" width="75" height="138" rx="6" stroke-width="0.8"/><text class="th" x="502.5" y="185" text-anchor="middle" dominant-baseline="central">DIC</text><text class="ts" x="502.5" y="203" text-anchor="middle" dominant-baseline="central">${f0(c.dic)}</text></g>`;
+  s+=`<g class="a"><rect x="130" y="405" width="420" height="42" rx="6" stroke-width="0.8"/><text class="th" x="340" y="426" text-anchor="middle" dominant-baseline="central">퇴적층 유기탄소 (상부 10 cm) ${f0(c.sed)}</text></g>`;
+  s+=ar(515,58,515,121,c.sea)+tx(522,72,(c.sea>=0?'흡수 ':'방출 ')+f1(Math.abs(c.sea)));
+  s+=`<path d="M480 123 L480 106 L195 106 L195 121" class="arr" stroke-width="${sw(c.nd)}" marker-end="url(#arw)"/>`+tx(330,98,'NPP '+f0(c.nd),'middle');
+  s+=ar(463,140,408,140,c.np)+tx(435,158,'NPP '+f0(c.np),'middle');
+  s+=ar(195,174,195,211,c.gD)+tx(201,193,'섭식 '+f0(c.gD));
+  s+=ar(355,174,355,211,c.gP)+tx(361,193,'섭식 '+f0(c.gP));
+  s+=ar(303,238,248,238,c.mm)+tx(275,256,f0(c.mm),'middle');
+  s+=ar(407,238,462,238,c.mr)+tx(435,256,'호흡 '+f0(c.mr),'middle');
+  s+=ar(195,264,195,301,c.mp)+tx(201,283,'사멸·분립 '+f0(c.mp));
+  s+=ar(355,264,355,301,c.md)+tx(361,283,'배출 '+f0(c.md));
+  s+=ar(247,328,302,328,c.pd)+tx(275,346,'분해 '+f0(c.pd),'middle');
+  s+=ar(407,328,462,328,c.dob)+tx(435,346,'이용 '+f0(c.dob),'middle');
+  s+=ar(502,302,502,265,c.br)+tx(508,283,'호흡 '+f0(c.br));
+  s+=ar(195,354,195,402,c.dep)+tx(201,378,'침강 '+f1(c.dep));
+  s+=ar(502,403,502,355,c.ret)+tx(508,378,'용출 '+f1(c.ret));
+  s+=ar(340,449,340,480,c.bur)+tx(348,466,'매몰 '+f1(c.bur));
+  s+=side('서측 경계',c.W,22,126,190,74)+side('남측 경계',c.S,22,126,330,74);
+  s+=side('동측 경계',c.E,658,554,190,606)+side('북측 경계',c.N,658,554,330,606);
+  document.getElementById('sch').innerHTML=s;
+}
+function pick(i,j){
+  const c=calc(i,j),b=document.getElementById('selbox');
+  b.setAttribute('x',i*10);b.setAttribute('y',j*10);
+  document.getElementById('hdr').textContent=c.r;
+  document.getElementById('sub').textContent=`${c.lo.toFixed(2)}°E, ${c.la.toFixed(2)}°N · 수심 약 ${f0(c.d)} m`;
+  const u='gC m⁻² yr⁻¹';
+  const cd=[['대기→해양 CO₂',(c.sea>=0?'+':'')+f1(c.sea)],['순일차생산',f0(c.npp)],['측면 순수송',(c.net>=0?'+':'')+f1(c.net)],['퇴적 매몰',f1(c.bur)]];
+  document.getElementById('cards').innerHTML=cd.map(x=>`<div class="mc"><div class="l">${x[0]}</div><div class="v">${x[1]} <span class="u">${u}</span></div></div>`).join('');
+  render(c);
+}
+pick(28,12);
+}
+</script>
+</body>
+</html>
